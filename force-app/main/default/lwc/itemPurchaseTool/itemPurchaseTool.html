@@ -1,0 +1,304 @@
+<template>
+  <lightning-card title="Item Purchase Tool" icon-name="standard:product">
+    <!-- Account Information Section -->
+    <div class="slds-p-around_medium">
+      <template if:true={account}>
+        <div class="slds-grid slds-gutters slds-m-bottom_medium">
+          <div class="slds-col slds-size_1-of-3">
+            <lightning-formatted-text value={accountName} class="slds-text-heading_medium"></lightning-formatted-text>
+          </div>
+          <div class="slds-col slds-size_1-of-3">
+            <strong>Account Number:</strong> {accountNumber}
+          </div>
+          <div class="slds-col slds-size_1-of-3">
+            <strong>Industry:</strong> {accountIndustry}
+          </div>
+        </div>
+      </template>
+
+      <!-- Filter Section -->
+      <div class="slds-grid slds-gutters slds-m-bottom_medium">
+        <div class="slds-col slds-size_1-of-4">
+          <lightning-combobox
+                  name="family"
+                  label="Family"
+                  value={selectedFamily}
+                  placeholder="Select Family"
+                  options={familyOptions}
+                  onchange={handleFamilyChange}
+          ></lightning-combobox>
+        </div>
+        <div class="slds-col slds-size_1-of-4">
+          <lightning-combobox
+                  name="type"
+                  label="Type"
+                  value={selectedType}
+                  placeholder="Select Type"
+                  options={typeOptions}
+                  onchange={handleTypeChange}
+          ></lightning-combobox>
+        </div>
+        <div class="slds-col slds-size_1-of-4">
+          <lightning-input
+                  type="search"
+                  label="Search"
+                  placeholder="Search by name or description"
+                  value={searchTerm}
+                  onchange={handleSearchChange}
+          ></lightning-input>
+        </div>
+        <div class="slds-col slds-size_1-of-4 slds-align-bottom">
+          <p class="slds-text-heading_small">Items Count: {itemsCount}</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="slds-m-bottom_medium">
+        <lightning-button
+                label="View Cart"
+                icon-name="utility:cart"
+                onclick={openCart}
+                class="slds-m-right_small"
+        ></lightning-button>
+        <lightning-badge label={cartItemsCount} class="slds-m-right_medium"></lightning-badge>
+
+        <template if:true={isManager}>
+          <lightning-button
+                  label="Create Item"
+                  icon-name="utility:add"
+                  variant="brand"
+                  onclick={openCreateItemModal}
+          ></lightning-button>
+        </template>
+      </div>
+
+      <!-- Items Grid -->
+      <template if:true={hasItems}>
+        <div class="slds-grid slds-wrap slds-gutters">
+          <template for:each={items} for:item="item">
+            <div key={item.Id} class="slds-col slds-size_1-of-3 slds-p-around_small">
+              <lightning-card>
+                <template if:true={item.Image__c}>
+                  <img src={item.Image__c} alt={item.Name} class="item-image" />
+                </template>
+                <div class="slds-p-around_small">
+                  <h3 class="slds-text-heading_small">{item.Name}</h3>
+                  <p class="slds-m-top_xx-small slds-text-color_weak">{item.Type__c} | {item.Family__c}</p>
+                  <lightning-formatted-number
+                          value={item.Price__c}
+                          format-style="currency"
+                          currency-code="USD"
+                          class="slds-text-heading_medium slds-m-top_small"
+                  ></lightning-formatted-number>
+
+                  <div class="slds-m-top_small">
+                    <lightning-button
+                            label="Details"
+                            variant="neutral"
+                            data-id={item.Id}
+                            onclick={openItemDetails}
+                            class="slds-m-right_x-small"
+                    ></lightning-button>
+                    <lightning-button
+                            label="Add to Cart"
+                            variant="brand"
+                            data-id={item.Id}
+                            onclick={addToCart}
+                    ></lightning-button>
+                  </div>
+                </div>
+              </lightning-card>
+            </div>
+          </template>
+        </div>
+      </template>
+
+      <template if:false={hasItems}>
+        <div class="slds-align_absolute-center slds-p-around_large">
+          <p class="slds-text-heading_medium">No items found</p>
+        </div>
+      </template>
+    </div>
+
+    <!-- Item Details Modal -->
+    <template if:true={showItemDetails}>
+      <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+        <div class="slds-modal__container">
+          <header class="slds-modal__header">
+            <h2 class="slds-text-heading_medium">Item Details</h2>
+            <button class="slds-button slds-button_icon slds-modal__close" onclick={closeItemDetails}>
+              <lightning-icon icon-name="utility:close" alternative-text="Close" size="small"></lightning-icon>
+            </button>
+          </header>
+          <div class="slds-modal__content slds-p-around_medium">
+            <template if:true={selectedItem}>
+              <lightning-record-view-form record-id={selectedItem.Id} object-api-name="Item__c">
+                <div class="slds-grid slds-gutters">
+                  <div class="slds-col slds-size_1-of-2">
+                    <template if:true={selectedItem.Image__c}>
+                      <img src={selectedItem.Image__c} alt={selectedItem.Name} class="detail-image" />
+                    </template>
+                  </div>
+                  <div class="slds-col slds-size_1-of-2">
+                    <lightning-output-field field-name="Name"></lightning-output-field>
+                    <lightning-output-field field-name="Description__c"></lightning-output-field>
+                    <lightning-output-field field-name="Type__c"></lightning-output-field>
+                    <lightning-output-field field-name="Family__c"></lightning-output-field>
+                    <lightning-output-field field-name="Price__c"></lightning-output-field>
+                  </div>
+                </div>
+              </lightning-record-view-form>
+            </template>
+          </div>
+          <footer class="slds-modal__footer">
+            <lightning-button label="Close" onclick={closeItemDetails}></lightning-button>
+          </footer>
+        </div>
+      </section>
+      <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
+    <!-- Cart Modal -->
+    <template if:true={showCart}>
+      <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_large">
+        <div class="slds-modal__container">
+          <header class="slds-modal__header">
+            <h2 class="slds-text-heading_medium">Shopping Cart</h2>
+            <button class="slds-button slds-button_icon slds-modal__close" onclick={closeCart}>
+              <lightning-icon icon-name="utility:close" alternative-text="Close" size="small"></lightning-icon>
+            </button>
+          </header>
+          <div class="slds-modal__content slds-p-around_medium">
+            <template if:true={hasCartItems}>
+              <table class="slds-table slds-table_bordered">
+                <thead>
+                <tr>
+                  <th>Item Name</th>
+                  <th>Unit Cost</th>
+                  <th>Amount</th>
+                  <th>Subtotal</th>
+                  <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <template for:each={cart} for:item="cartItem">
+                  <tr key={cartItem.itemId}>
+                    <td>{cartItem.itemName}</td>
+                    <td>
+                      <lightning-formatted-number
+                              value={cartItem.unitCost}
+                              format-style="currency"
+                              currency-code="USD"
+                      ></lightning-formatted-number>
+                    </td>
+                    <td>
+                      <lightning-input
+                              type="number"
+                              value={cartItem.amount}
+                              min="1"
+                              data-id={cartItem.itemId}
+                              onchange={updateCartAmount}
+                      ></lightning-input>
+                    </td>
+                    <td>
+                      <lightning-formatted-number
+                              value={cartItem.subtotal}
+                              format-style="currency"
+                              currency-code="USD"
+                      ></lightning-formatted-number>
+                    </td>
+                    <td>
+                      <lightning-button-icon
+                              icon-name="utility:delete"
+                              alternative-text="Remove"
+                              data-id={cartItem.itemId}
+                              onclick={removeFromCart}
+                      ></lightning-button-icon>
+                    </td>
+                  </tr>
+                </template>
+                </tbody>
+              </table>
+              <div class="slds-m-top_medium slds-text-align_right">
+                <p class="slds-text-heading_large">
+                  Total:
+                  <lightning-formatted-number
+                          value={cartTotal}
+                          format-style="currency"
+                          currency-code="USD"
+                  ></lightning-formatted-number>
+                </p>
+              </div>
+            </template>
+            <template if:false={hasCartItems}>
+              <p class="slds-align_absolute-center">Your cart is empty</p>
+            </template>
+          </div>
+          <footer class="slds-modal__footer">
+            <lightning-button label="Close" onclick={closeCart} class="slds-m-right_small"></lightning-button>
+            <template if:true={hasCartItems}>
+              <lightning-button label="Checkout" variant="brand" onclick={checkout}></lightning-button>
+            </template>
+          </footer>
+        </div>
+      </section>
+      <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
+    <!-- Create Item Modal -->
+    <template if:true={showCreateItem}>
+      <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+        <div class="slds-modal__container">
+          <header class="slds-modal__header">
+            <h2 class="slds-text-heading_medium">Create New Item</h2>
+            <button class="slds-button slds-button_icon slds-modal__close" onclick={closeCreateItemModal}>
+              <lightning-icon icon-name="utility:close" alternative-text="Close" size="small"></lightning-icon>
+            </button>
+          </header>
+          <div class="slds-modal__content slds-p-around_medium">
+            <lightning-input
+                    label="Item Name"
+                    value={newItemName}
+                    onchange={handleNewItemName}
+                    required
+            ></lightning-input>
+            <lightning-textarea
+                    label="Description"
+                    value={newItemDescription}
+                    onchange={handleNewItemDescription}
+            ></lightning-textarea>
+            <lightning-combobox
+                    label="Type"
+                    value={newItemType}
+                    options={typeOptionsWithoutAll}
+                    onchange={handleNewItemType}
+                    required
+            ></lightning-combobox>
+            <lightning-combobox
+                    label="Family"
+                    value={newItemFamily}
+                    options={familyOptionsWithoutAll}
+                    onchange={handleNewItemFamily}
+                    required
+            ></lightning-combobox>
+            <lightning-input
+                    type="number"
+                    label="Price"
+                    value={newItemPrice}
+                    formatter="currency"
+                    step="0.01"
+                    min="0"
+                    onchange={handleNewItemPrice}
+                    required
+            ></lightning-input>
+          </div>
+          <footer class="slds-modal__footer">
+            <lightning-button label="Cancel" onclick={closeCreateItemModal} class="slds-m-right_small"></lightning-button>
+            <lightning-button label="Create" variant="brand" onclick={handleCreateItem}></lightning-button>
+          </footer>
+        </div>
+      </section>
+      <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+  </lightning-card>
+</template>
