@@ -2,7 +2,7 @@ trigger PurchaseTrigger on PurchaseLine__c (after insert, after update, after de
 
     Set<Id> purchaseIds = new Set<Id>();
 
-    // Собираем ID Purchase из контекста триггера
+    // Collecting the Purchase ID from the trigger context
     if (Trigger.isInsert || Trigger.isUpdate || Trigger.isUndelete) {
         for (PurchaseLine__c line : Trigger.new) {
             if (line.PurchaseId__c != null) {
@@ -19,7 +19,7 @@ trigger PurchaseTrigger on PurchaseLine__c (after insert, after update, after de
         }
     }
 
-    // Вызываем handler для пересчёта
+    // Calling handler for recalculation
     if (!purchaseIds.isEmpty()) {
         PurchaseTriggerHandler.calculatePurchaseTotals(purchaseIds);
     }

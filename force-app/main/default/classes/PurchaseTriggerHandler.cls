@@ -7,7 +7,7 @@ public with sharing class PurchaseTriggerHandler {
      */
     public static void calculatePurchaseTotals(Set<Id> purchaseIds) {
         try {
-            // Вместо AggregateResult используем обычный SOQL и вычисления в Apex
+            // Instead of AggregateResult, we use regular SOQL and calculations in Apex
             List<PurchaseLine__c> purchaseLines = [
                     SELECT
                             PurchaseId__c,
@@ -17,15 +17,15 @@ public with sharing class PurchaseTriggerHandler {
                     WHERE PurchaseId__c IN :purchaseIds
             ];
 
-            // Группируем вручную
+            // Manually grouping
             Map<Id, PurchaseTotals> totalsMap = new Map<Id, PurchaseTotals>();
 
-            // Инициализируем для всех Purchase
+            // Initialize for all Purchase
             for (Id purchaseId : purchaseIds) {
                 totalsMap.put(purchaseId, new PurchaseTotals());
             }
 
-            // Суммируем
+            // Sum
             for (PurchaseLine__c line : purchaseLines) {
                 PurchaseTotals totals = totalsMap.get(line.PurchaseId__c);
                 totals.totalItems += line.Amount__c != null ? line.Amount__c : 0;
@@ -33,7 +33,7 @@ public with sharing class PurchaseTriggerHandler {
                         (line.UnitCost__c != null ? line.UnitCost__c : 0);
             }
 
-            // Подготавливаем обновления
+            // Prepare updates
             List<Purchase__c> purchasesToUpdate = new List<Purchase__c>();
 
             for (Id purchaseId : totalsMap.keySet()) {
@@ -46,7 +46,7 @@ public with sharing class PurchaseTriggerHandler {
                 ));
             }
 
-            // Обновляем
+            // Update
             if (!purchasesToUpdate.isEmpty()) {
                 update purchasesToUpdate;
             }
@@ -57,7 +57,7 @@ public with sharing class PurchaseTriggerHandler {
         }
     }
 
-// Вспомогательный класс
+// Auxiliary Class
     private class PurchaseTotals {
         public Decimal totalItems = 0;
         public Decimal grandTotal = 0;
